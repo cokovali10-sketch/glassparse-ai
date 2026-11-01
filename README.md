@@ -1,5 +1,11 @@
 <div align="center">
 
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:0f172a,50:38bdf8,100:a78bfa&height=160&section=header&text=glassparse-ai&fontSize=48&fontColor=ffffff&fontAlignY=38&animation=fadeIn" alt="header" />
+
+</div>
+
+<div align="center">
+
 # GlassParse AI
 
 **Layout-resilient web parser that converts any website into clean Markdown + structured JSON for RAG pipelines, LLMs, and vector databases**
