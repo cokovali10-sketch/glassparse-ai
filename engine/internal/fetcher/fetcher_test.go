@@ -36,3 +36,15 @@ func (f *fakeRenderer) Fetch(_ context.Context, _ model.FetchOptions) ([]byte, i
 	f.fired = true
 	return []byte("<html><body>rendered</body></html>"), 200, nil
 }
+
+func TestFetch_BlocksPrivateAndBadScheme(t *testing.T) {
+	c := New("")
+	ctx := context.Background()
+
+	if _, _, _, err := c.Fetch(ctx, model.FetchOptions{URL: "http://127.0.0.1:8080/test"}); err == nil {
+		t.Fatal("expected http://127.0.0.1 to be blocked when AllowPrivate is false")
+	}
+	if _, _, _, err := c.Fetch(ctx, model.FetchOptions{URL: "file:///etc/passwd"}); err == nil {
+		t.Fatal("expected file:///etc/passwd to be blocked")
+	}
+}

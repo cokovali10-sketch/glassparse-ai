@@ -214,7 +214,7 @@ Request → Fetcher (HTTP/headless) → Cleaner (DOM prune → Markdown)
        → JSON Response
 ```
 
-Each stage is **stateless and goroutine-safe** — instances are created per request. The engine uses only `net/http` stdlib for the server, with `goquery` for DOM parsing.
+Each stage is **stateless and goroutine-safe** — instances are created per request. The engine uses only `net/http` stdlib for the server, with `golang.org/x/net/html` for DOM parsing.
 
 ### Key Design Decisions
 

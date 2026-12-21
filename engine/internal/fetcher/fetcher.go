@@ -12,10 +12,13 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/binary"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/glassparse/engine/pkg/model"
@@ -38,10 +41,11 @@ var defaultUserAgents = []string{
 
 // Client fetches pages, applying anti-bot headers, proxying and rotation.
 type Client struct {
-	HTTP      *http.Client
-	UserAgent string
-	RotateUA  bool
-	Headless  HeadlessRenderer
+	HTTP         *http.Client
+	UserAgent    string
+	RotateUA     bool
+	AllowPrivate bool
+	Headless     HeadlessRenderer
 }
 
 // New returns a Client with sensible defaults and an optional proxy URL.
@@ -66,6 +70,37 @@ func New(proxyURL string, opts ...Option) *Client {
 	for _, o := range opts {
 		o(c)
 	}
+	if !c.AllowPrivate {
+		dialer := &net.Dialer{
+			Timeout:   30 * time.Second,
+			KeepAlive: 30 * time.Second,
+			Control: func(_, address string, _ syscall.RawConn) error {
+				host, _, err := net.SplitHostPort(address)
+				if err != nil {
+					return err
+				}
+				ip := net.ParseIP(host)
+				if isPrivateOrReservedIP(ip) {
+					return fmt.Errorf("blocked connection to private/reserved IP %s", host)
+				}
+				return nil
+			},
+		}
+		tr.DialContext = dialer.DialContext
+		c.HTTP.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return fmt.Errorf("stopped after 10 redirects")
+			}
+			if req.URL == nil {
+				return fmt.Errorf("redirect with nil URL")
+			}
+			s := strings.ToLower(req.URL.Scheme)
+			if s != "http" && s != "https" {
+				return fmt.Errorf("unsupported redirect scheme %q", req.URL.Scheme)
+			}
+			return nil
+		}
+	}
 	if c.HTTP.Timeout == 0 {
 		c.HTTP.Timeout = 30 * time.Second
 	}
@@ -85,6 +120,23 @@ func WithHeadless(r HeadlessRenderer) Option {
 	return func(c *Client) { c.Headless = r }
 }
 
+// WithAllowPrivate allows fetching loopback, private, and link-local IP addresses.
+func WithAllowPrivate(allow bool) Option {
+	return func(c *Client) { c.AllowPrivate = allow }
+}
+
+func isPrivateOrReservedIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
+	return ip.IsLoopback() ||
+		ip.IsPrivate() ||
+		ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() ||
+		ip.IsUnspecified() ||
+		ip.IsMulticast()
+}
+
 // Fetch retrieves a page. It returns raw body bytes, status code, mode used.
 //
 //   - If opts.Headless is true the headless renderer is forced.
@@ -102,6 +154,14 @@ func (c *Client) Fetch(ctx context.Context, opts model.FetchOptions) ([]byte, in
 		ua = opts.UserAgent
 	} else if c.RotateUA {
 		ua = randomUA()
+	}
+
+	parsedURL, err := url.Parse(opts.URL)
+	if err != nil {
+		return nil, 0, model.RenderHTTP, err
+	}
+	if s := strings.ToLower(parsedURL.Scheme); s != "http" && s != "https" {
+		return nil, 0, model.RenderHTTP, fmt.Errorf("unsupported URL scheme %q", parsedURL.Scheme)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, opts.URL, nil)

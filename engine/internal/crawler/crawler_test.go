@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/glassparse/engine/internal/fetcher"
 )
 
 func parse(s string) *url.URL { u, _ := url.Parse(s); return u }
@@ -43,7 +45,7 @@ func buildSite(t *testing.T) *httptest.Server {
 
 func TestCrawlDiscoversAndDedups(t *testing.T) {
 	srv := buildSite(t)
-	c := New(nil)
+	c := New(fetcher.New("", fetcher.WithAllowPrivate(true)))
 	pages := c.Crawl(context.Background(), srv.URL, Default())
 
 	// seed + /docs + /about; /secret must be excluded by robots.

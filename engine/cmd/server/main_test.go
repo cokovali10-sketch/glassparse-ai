@@ -41,7 +41,7 @@ func fakeSite(t *testing.T) *httptest.Server {
 }
 
 func newHandler() *Handler {
-	fc := fetcher.New("")
+	fc := fetcher.New("", fetcher.WithAllowPrivate(true))
 	return &Handler{client: fc, crawler: crawler.New(fc)}
 }
 
