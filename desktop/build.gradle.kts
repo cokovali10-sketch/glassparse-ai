@@ -19,7 +19,6 @@ version = "0.1.0"
 repositories {
     mavenCentral()
     google()
-    maven("https://maven.pkg.jetbrains.space/public/p/compose/dev")
 }
 
 dependencies {
@@ -49,9 +48,11 @@ compose.desktop {
     application {
         mainClass = "io.glassparse.dashboard.MainKt"
         nativeDistributions {
+            // DMG/MSI/Deb require a major version >= 1; set it before
+            // targetFormats(), which triggers validation.
+            packageVersion = "1.0.0"
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
             packageName = "GlassParseAI"
-            packageVersion = "0.1.0"
             description = "GlassParse AI — glassmorphic web-parsing dashboard."
             vendor = "GlassParse AI"
 

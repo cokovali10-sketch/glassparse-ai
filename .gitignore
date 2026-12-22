@@ -30,6 +30,6 @@ desktop/.kotlin/
 Thumbs.db
 
 # --- Runtime data ---
-data/
+/data/
 *.log
 chroma_data/
