@@ -24,7 +24,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" \
     -o /out/glassparse-server ./cmd/server
 
 # ---------- runtime ----------
-FROM alpine:latest AS runtime
+FROM alpine:3.21 AS runtime
 
 # Non-root user; a numbered UID works on any runner (OpenShift-safe).
 RUN adduser -D -u 10001 glassparse \
